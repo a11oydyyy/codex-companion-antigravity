@@ -1,0 +1,17 @@
+{
+  "name": "codex",
+  "displayName": "Codex Companion",
+  "version": "1.1.0",
+  "description": "Run OpenAI Codex code reviews, adversarial design reviews, and delegated rescue tasks through the local Codex CLI.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Check whether my local Codex CLI is ready with /codex-setup",
+    "Run a Codex code review on my current working tree changes with /codex-review",
+    "Challenge my current branch design and edge cases with /codex-adversarial-review"
+  ],
+  "author": {
+    "name": "a11oydyyy and contributors"
+  },
+  "homepage": "https://github.com/a11oydyyy/codex-companion-antigravity",
+  "repository": "https://github.com/a11oydyyy/codex-companion-antigravity"
+}

@@ -1,0 +1,40 @@
+name: Windows smoke test
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test real Codex CLI against loopback model
+        shell: pwsh
+        run: |
+          npm install -g @openai/codex@0.173.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/smoke.mjs
+      - name: Verify AGY binary, install plugin and check PowerShell paths
+        shell: pwsh
+        run: |
+          $agy = Join-Path $env:RUNNER_TEMP 'agy.exe'
+          Invoke-WebRequest 'https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.25-4542227695927296/windows-x64/cli_windows_x64.exe' -OutFile $agy
+          $expected = 'e1fed5a7e87a1235822a3714f898481bffa0597be98fa72bc6b1fce7e31930daf1b0d47c1d6ba949202d8853862551b3c9ab382d7c935a7af0e1d0bbc646f2e5'
+          if ((Get-FileHash $agy -Algorithm SHA512).Hash -ne $expected) { throw 'AGY checksum mismatch' }
+          & $agy plugin validate . --strict
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $agy plugin install .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $plugin = (& $agy plugin list --json | ConvertFrom-Json) | Where-Object name -eq 'codex'
+          if (!$plugin.enabled -or $plugin.skills.Count -ne 7 -or $plugin.agents.Count -ne 1) { throw 'Plugin not loaded' }
+          $script = Join-Path $plugin.path 'scripts/codex-companion.mjs'
+          $testDir = Join-Path $env:RUNNER_TEMP 'O''Reilly & 測試'
+          New-Item -ItemType Directory -Path $testDir | Out-Null
+          $report = node $script setup --cwd $testDir --json | ConvertFrom-Json
+          if (!$report.codex.available -or $report.auth.source -ne 'app-server' -or $null -eq $report.auth.requiresOpenaiAuth) { throw 'Setup failed' }
+          Write-Output 'AGY installation, PowerShell path and Codex account probe passed'
